@@ -176,8 +176,7 @@
           "id": "b9YBIMliKUQwgpXg",
           "name": "Nino Nakano Bot"
         }
-      },
-      "disabled": true
+      }
     },
     {
       "parameters": {
@@ -570,7 +569,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "c4cb435b-0104-4666-9db9-73bfc7e32dd4",
+  "versionId": "3c0cc802-74ba-4864-9818-427f7325455d",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "9303a4f42b081e045dba0b8758beea9a612f0d29c4bfcc885a093891ebc720d1"
