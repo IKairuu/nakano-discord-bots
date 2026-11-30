@@ -131,7 +131,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const text = [`**Almost Due Deadlines**:`, \n             `${$input.first().json.deadline}`,\n              `\\n**Almost Due Deadlines**:`,\n             `${$('Event Text Generator').first().json.events}`].join(\"\\n\")\n\nreturn { text: text }"
+        "jsCode": "const text = [`**Almost Due Deadlines**:`, \n             `${$input.first().json.deadline}`,\n              `\\n**Almost Due Events**:`,\n             `${$('Event Text Generator').first().json.events}`].join(\"\\n\")\n\nreturn { text: text }"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -366,7 +366,7 @@
     },
     {
       "parameters": {
-        "jsCode": "var events = {events : \"None\"}\nconst items = $input.all()\nconst real = items.filter(i => Object.keys(i.json).length > 0)\n\nfunction dateFormatter(date) {\n  if (!date) return 'No date';\n  return DateTime.fromISO(date).setZone('Asia/Manila').toFormat('ccc, LLL d - h:mm a');\n}\n\nfunction format_text(i, title, description, date) {\n  return [`${ i + 1 }. **${title}**`,\n         `   Description: ${description === undefined ? \"No Description\" : description}`,\n         `   Due Date: ${dateFormatter(date)}`\n         ].join('\\n')\n}\n\nif (real.length !== 0){\n  const event_body = $input.first().json.events.map((item, index) => format_text(index, item.json.event.title, item.json.event.description, item.json.event.start)).join(\"\\n\") ;\n  events.events = event_body\n}\n\nreturn events\n\n"
+        "jsCode": "var events = {events : \"None\"}\n\nfunction dateFormatter(date) {\n  if (!date) return 'No date';\n  return DateTime.fromISO(date).setZone('Asia/Manila').toFormat('ccc, LLL d - h:mm a');\n}\n\nfunction format_text(i, title, description, date) {\n  return [`${ i + 1 }. **${title}**`,\n         `   Description: ${description === undefined ? \"No Description\" : description}`,\n         `   Due Date: ${dateFormatter(date)}`\n         ].join('\\n')\n}\n\nif ($input.first().json.events.length !== 0){\n  const event_body = $input.first().json.events.map((item, index) => format_text(index, item.json.event.title, item.json.event.description, item.json.event.start)).join(\"\\n\") ;\n  events.events = event_body\n}\n\nreturn events\n\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -569,7 +569,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "3c0cc802-74ba-4864-9818-427f7325455d",
+  "versionId": "2529c3ae-ff55-4199-9ebb-b1c2fc086f40",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "9303a4f42b081e045dba0b8758beea9a612f0d29c4bfcc885a093891ebc720d1"
