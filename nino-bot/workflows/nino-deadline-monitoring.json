@@ -11,15 +11,16 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        240,
+        96,
         -144
       ],
       "id": "afab5c46-08d9-406c-81ba-fbf70c1cd4d1",
       "name": "Upcoming Events",
+      "alwaysOutputData": true,
       "credentials": {
         "httpHeaderAuth": {
           "id": "kpiz8Vccw4qtXqsc",
-          "name": "Header Auth account"
+          "name": "Canvas API Key"
         }
       }
     },
@@ -50,7 +51,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
       "position": [
-        608,
+        464,
         -144
       ],
       "id": "8f583d0d-4ede-4e09-ad7c-24f4e3268fa4",
@@ -59,16 +60,17 @@
     },
     {
       "parameters": {
-        "jsCode": "var events = []\nfor (const items of $input.all()){\n  events.push({\n    task: {\n      \"title\": items.json.title,\n      \"created_at\": items.json.created_at,\n      \"description\": items.json.description,\n      \"type\": items.json.type,\n      \"due_at\": items.json.assignment.due_at,\n      \"lock_at\": items.json.assignment.lock_at\n    }\n  })\n}\n\nreturn events"
+        "jsCode": "var events = []\nconst items = $input.all()\nconst real = items.filter(i => Object.keys(i.json).length > 0)\n\nif (real.length !== 0){\n  for (const items of $input.all()){\n  events.push({\n    task: {\n      \"title\": items.json.title,\n      \"created_at\": items.json.created_at,\n      \"description\": items.json.description,\n      \"type\": items.json.type,\n      \"due_at\": items.json.assignment.due_at,\n      \"lock_at\": items.json.assignment.lock_at\n    }\n  })\n}\n}\n\nreturn events"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        432,
+        288,
         -144
       ],
       "id": "83364dc6-bd94-473e-9cce-87d88cbe6dc8",
-      "name": "Task Compiler"
+      "name": "Task Compiler",
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -83,21 +85,19 @@
             {
               "id": "9ba1dda6-c9fa-456a-9904-4ce87394d5fa",
               "leftValue": "={{ $json.deadline }}",
-              "rightValue": "",
+              "rightValue": "None",
               "operator": {
-                "type": "array",
-                "operation": "notEmpty",
-                "singleValue": true
+                "type": "string",
+                "operation": "notEquals"
               }
             },
             {
               "id": "431f57a4-e18e-4ee9-9c62-eff41cb2f7ec",
-              "leftValue": "={{ $('Filter Near Deadlines Events').all().first().json.events }}",
-              "rightValue": "",
+              "leftValue": "={{ $('Event Text Generator').first().json.events}}",
+              "rightValue": "None",
               "operator": {
-                "type": "array",
-                "operation": "notEmpty",
-                "singleValue": true
+                "type": "string",
+                "operation": "notEquals"
               }
             }
           ],
@@ -117,12 +117,12 @@
     },
     {
       "parameters": {
-        "jsCode": "var deadlines = { \"deadline\": [] }\nfor (const item of $input.all()) {\n  if ( (DateTime.fromISO($json.task.due_at).setZone(\"Asia/Manila\") > DateTime.now().setZone(\"Asia/Manila\") ) && DateTime.fromISO($json.task.due_at).setZone(\"Asia/Manila\")  <= DateTime.now().setZone(\"Asia/Manila\").plus({ days: 4 })) {\n    deadlines[\"deadline\"].push(item)\n  }\n}\n\nreturn deadlines;"
+        "jsCode": "var deadlines = { \"deadline\": [] }\nconst items = $input.all()\nconst real = items.filter(i => Object.keys(i.json).length > 0)\n\nif (real.length !== 0) {\n  for (const item of $input.all()) {\n  if ( (DateTime.fromISO($json.task.due_at).setZone(\"Asia/Manila\") > DateTime.now().setZone(\"Asia/Manila\") ) && DateTime.fromISO($json.task.due_at).setZone(\"Asia/Manila\")  <= DateTime.now().setZone(\"Asia/Manila\").plus({ days: 4 })) {\n    deadlines[\"deadline\"].push(item)\n  }\n}\n}\n\nreturn deadlines;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
+        656,
         -144
       ],
       "id": "e7e81f45-d4cf-41f1-8553-a55823b5c760",
@@ -131,7 +131,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function stripHtml(html = '') {\n  return html\n    .replace(/<a[^>]*>[\\s\\S]*?<\\/a>/gi, '')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|li|h\\d)>/gi, '\\n')\n    .replace(/<[^>]+>/g, '')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/&amp;/g, '&')\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(n))\n    .replace(/\\[[^\\]]*\\]\\([^)]*\\)/g, '')\n    .replace(/\\[\\s*link\\s*\\]/gi, '')\n    .replace(/\\[\\s*\\]/g, '')\n    .replace(/https?:\\/\\/\\S+/g, '')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/\\s+([.,!?])/g, '$1')\n    .replace(/\\n\\s*\\n+/g, '\\n')\n    .trim();\n}\n\nfunction dateFormatter(date) {\n  return DateTime.fromISO(date).setZone(\"Asia/Manila\").toFormat(\"ccc, LLL d - h:mm a\")\n}\n\nconst deadlines = $input.first().json.deadline;\nconst events = $('Filter Near Deadlines Events').all()\nvar event_body;\nvar deadline_body;\nif (deadlines.length > 1) {\n  deadline_body = deadlines\n  .map((d, i) => [\n    `${i + 1}. **${stripHtml(d.json.task.title)}**`,\n    `   Description: ${stripHtml(`${d.json.task.description.split(\".\").length > 2 ? `${d.json.task.description.split(\".\")[0]}...` : d.json.task.description}` ?? \"No Description\")}`,\n    `   Due Date: \\`${dateFormatter(d.json.task.due_at)}\\``,\n  ].join('\\n'))\n  .join('\\n\\n');\n\n}\n\nif (events.length >= 1) {\n    event_body = events.map((d, i) => [\n    `${i + 1}. **${stripHtml(d.json.events[i].json.event.title)}**`,\n    `   Description: ${stripHtml(`${d.json.events[i].json.event.description.split(\".\").length > 2 ?  `${d.json.events[i].json.event.description.split(\".\")[0]}...` : d.json.events[i].json.event.description }` ?? \"No description\" )}`,\n    `   Due Date: \\`${dateFormatter(d.json.events[i].json.event.start)}\\``,\n  ].join('\\n'))\n  .join('\\n\\n');\n}\n\nreturn [\n  { json: \n    { \n      deadline: `**Almost Due Deadlines:** ${deadline_body !== undefined ? `\\n\\n${deadline_body}` : \"**None**\"}`,\nevent: `**Almost Due Events:** ${event_body !== undefined ? `\\n\\n${event_body}` : \"**None**\"}`} \n  }\n];"
+        "jsCode": "const text = [`**Almost Due Deadlines**:`, \n             `${$input.first().json.deadline}`,\n              `\\n**Almost Due Deadlines**:`,\n             `${$('Event Text Generator').first().json.events}`].join(\"\\n\")\n\nreturn { text: text }"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -159,7 +159,7 @@
           "cachedResultName": "nino-announcements",
           "cachedResultUrl": "https://discord.com/channels/1446917229655490692/1566305394018746378"
         },
-        "content": "={{ $json.deadline }}\n{{ $json.event }}",
+        "content": "={{ $json.text }}",
         "options": {}
       },
       "type": "n8n-nodes-base.discord",
@@ -176,7 +176,8 @@
           "id": "b9YBIMliKUQwgpXg",
           "name": "Nino Nakano Bot"
         }
-      }
+      },
+      "disabled": true
     },
     {
       "parameters": {
@@ -192,7 +193,7 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        -16,
+        -160,
         -128
       ],
       "id": "fc151696-d0f4-4623-97e7-27feb385061a",
@@ -249,7 +250,7 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        240,
+        96,
         64
       ],
       "id": "4860959e-8630-4157-86dd-c38c3ee0c655",
@@ -289,24 +290,26 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
       "position": [
-        432,
+        288,
         64
       ],
       "id": "f46dbca1-4143-4f62-a430-b916e65fff3e",
-      "name": "Filter Recurring Events"
+      "name": "Filter Recurring Events",
+      "alwaysOutputData": true
     },
     {
       "parameters": {
-        "jsCode": "var events = []\nfor (const item of $input.all()) {\n  events.push({\n    \"event\":\n    {\"title\": item.json.summary,\n    \"start\": DateTime.fromISO(item.json.start.dateTime || item.json.start.date).setZone('Asia/Manila'),\n    \"end\": DateTime.fromISO(item.json.end.dateTime || item.json.end.date).setZone('Asia/Manila'),\n    \"description\": item.json.description,\n     \"all_day\": (item.json.start.date != null && item.json.end.date != null)\n  }})\n}\n\nreturn events;"
+        "jsCode": "var events = []\nconst items = $input.all()\n\nif (items.length !== 0 &&\n  items.every(item => Object.keys(item.json).length !== 0)) {\n  for (const item of $input.all()) {\n  events.push({\n    \"event\":\n    {\"title\": item.json.summary,\n    \"start\": DateTime.fromISO(item.json.start.dateTime || item.json.start.date).setZone('Asia/Manila'),\n    \"end\": DateTime.fromISO(item.json.end.dateTime || item.json.end.date).setZone('Asia/Manila'),\n    \"description\": item.json.description,\n     \"all_day\": (item.json.start.date != null && item.json.end.date != null)\n  }})\n}\n}\n\n\nreturn events;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        640,
+        464,
         64
       ],
       "id": "b7e7f2a8-e603-4b4f-ade4-cc4fdbc3ab32",
-      "name": "Event Compiler"
+      "name": "Event Compiler",
+      "alwaysOutputData": true
     },
     {
       "parameters": {},
@@ -322,12 +325,12 @@
     },
     {
       "parameters": {
-        "jsCode": "var deadlines = { \"events\": [] }\nfor (const item of $input.all()) {\n  if ( (DateTime.fromISO(item.json.event.start).setZone(\"Asia/Manila\") > DateTime.now().setZone(\"Asia/Manila\")) && DateTime.fromISO(item.json.event.start).setZone(\"Asia/Manila\") <= DateTime.now().setZone(\"Asia/Manila\").plus({ days: 4 })) {\n    deadlines[\"events\"].push(item)\n  }\n}\n\nreturn deadlines;"
+        "jsCode": "var deadlines = { \"events\": [] }\nconst items = $input.all()\n\nif (items.length !== 0 &&\n  items.every(item => Object.keys(item.json).length !== 0)) {\nfor (const item of $input.all()) {\n  if ( (DateTime.fromISO(item.json.event.start).setZone(\"Asia/Manila\") > DateTime.now().setZone(\"Asia/Manila\")) && DateTime.fromISO(item.json.event.start).setZone(\"Asia/Manila\") <= DateTime.now().setZone(\"Asia/Manila\").plus({ days: 4 })) {\n    deadlines[\"events\"].push(item)\n  }\n}\n\n}\n\nreturn deadlines;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        816,
+        656,
         64
       ],
       "id": "c93740c1-a012-4980-90ad-96bc0d9ca352",
@@ -343,11 +346,37 @@
       "type": "n8n-nodes-base.n8nTrigger",
       "typeVersion": 1,
       "position": [
-        -32,
+        -160,
         64
       ],
       "id": "8c816094-c3b1-421a-85c9-f9ed9f1b1755",
       "name": "n8n Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "function stripHtml(html = '') {\n  return String(html ?? '')\n    .replace(/<a[^>]*>[\\s\\S]*?<\\/a>/gi, '')\n    .replace(/<br\\s*\\/?>/gi, '\\n')\n    .replace(/<\\/(p|div|li|h\\d)>/gi, '\\n')\n    .replace(/<[^>]+>/g, '')\n    .replace(/&nbsp;/g, ' ')\n    .replace(/&amp;/g, '&')\n    .replace(/&lt;/g, '<')\n    .replace(/&gt;/g, '>')\n    .replace(/&quot;/g, '\"')\n    .replace(/&#39;/g, \"'\")\n    .replace(/&#(\\d+);/g, (_, n) => String.fromCharCode(n))\n    .replace(/\\[[^\\]]*\\]\\([^)]*\\)/g, '')\n    .replace(/\\[\\s*link\\s*\\]/gi, '')\n    .replace(/\\[\\s*\\]/g, '')\n    .replace(/https?:\\/\\/\\S+/g, '')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/\\s+([.,!?])/g, '$1')\n    .replace(/\\n\\s*\\n+/g, '\\n')\n    .trim();\n}\n\nfunction firstSentence(text, fallback = 'No description') {\n  const clean = stripHtml(text).replace(/\\s+/g, ' ').trim();\n  if (!clean) return fallback;\n  const match = clean.match(/^.*?[.!?](?=\\s|$)/);\n  if (!match) return clean;\n  const sentence = match[0].trim();\n  return sentence.length < clean.length ? `${sentence}..` : sentence;\n}\n\nfunction dateFormatter(date) {\n  if (!date) return 'No date';\n  return DateTime.fromISO(date).setZone('Asia/Manila').toFormat('ccc, LLL d - h:mm a');\n}\n\nfunction formatItem(i, title, description, date) {\n  return [\n    `${i + 1}. **${stripHtml(title) || 'Untitled'}**`,\n    `   Description: ${firstSentence(description)}`,\n    `   Due Date: \\`${dateFormatter(date)}\\``,\n  ].join('\\n');\n}\n\nif ($input.first().json.deadline.length === 0) {\n  return {deadline: \"None\"}\n}\nelse {\n  const deadlines = $input.first().json.deadline ?? [];\n  const deadline_body = deadlines.length !== 0\n  ? deadlines.map((d, i) => {\n      const t = d.json?.task ?? {};\n      return formatItem(i, t.title, t.description, t.due_at);\n    }).join('\\n\\n')\n  : undefined;\n\n  return {deadline : deadline_body ? `${deadline_body}` : \"None\"\n    }  \n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -144
+      ],
+      "id": "525d94f6-e75f-434f-833d-9d4da629b21a",
+      "name": "HTML Stripper"
+    },
+    {
+      "parameters": {
+        "jsCode": "var events = {events : \"None\"}\nconst items = $input.all()\nconst real = items.filter(i => Object.keys(i.json).length > 0)\n\nfunction dateFormatter(date) {\n  if (!date) return 'No date';\n  return DateTime.fromISO(date).setZone('Asia/Manila').toFormat('ccc, LLL d - h:mm a');\n}\n\nfunction format_text(i, title, description, date) {\n  return [`${ i + 1 }. **${title}**`,\n         `   Description: ${description === undefined ? \"No Description\" : description}`,\n         `   Due Date: ${dateFormatter(date)}`\n         ].join('\\n')\n}\n\nif (real.length !== 0){\n  const event_body = $input.first().json.events.map((item, index) => format_text(index, item.json.event.title, item.json.event.description, item.json.event.start)).join(\"\\n\") ;\n  events.events = event_body\n}\n\nreturn events\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        64
+      ],
+      "id": "fa83a685-3a86-48c5-a425-ce93360b9bdb",
+      "name": "Event Text Generator"
     }
   ],
   "pinData": {},
@@ -407,7 +436,7 @@
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "HTML Stripper",
             "type": "main",
             "index": 0
           }
@@ -489,9 +518,9 @@
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Event Text Generator",
             "type": "main",
-            "index": 1
+            "index": 0
           }
         ]
       ]
@@ -511,6 +540,28 @@
           }
         ]
       ]
+    },
+    "HTML Stripper": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Event Text Generator": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -519,7 +570,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "cd8ff5f3-c6bd-472d-933f-b76f3a2646ed",
+  "versionId": "c4cb435b-0104-4666-9db9-73bfc7e32dd4",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "9303a4f42b081e045dba0b8758beea9a612f0d29c4bfcc885a093891ebc720d1"
