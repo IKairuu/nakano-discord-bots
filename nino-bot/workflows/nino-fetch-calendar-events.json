@@ -79,7 +79,7 @@
     },
     {
       "parameters": {
-        "jsCode": "var events = []\nif ($input.all().length != 0) {\n  for (const item of $input.all()) {\n  events.push({\n    \"event\":\n    {\"title\": item.json.summary,\n    \"start\": DateTime.fromISO(item.json.start.dateTime || item.json.start.date).setZone('Asia/Manila'),\n    \"end\": DateTime.fromISO(item.json.end.dateTime || item.json.end.date).setZone('Asia/Manila'),\n    \"description\": item.json.description,\n     \"all_day\": (item.json.start.date != null && item.json.end.date != null)\n  }})\n}\n}\n\n\nreturn events;"
+        "jsCode": "var events = { events: [] }\nconst items = $input.all()\nif (items.every( item => Object.keys(item.json).length !== 0 )) {\n  for (const item of $input.all()) {\n  events[\"events\"].push({\n    \"event\":\n    {\"title\": item.json.summary,\n    \"start\": DateTime.fromISO(item.json.start.dateTime || item.json.start.date).setZone('Asia/Manila'),\n    \"end\": DateTime.fromISO(item.json.end.dateTime || item.json.end.date).setZone('Asia/Manila'),\n    \"description\": item.json.description,\n     \"all_day\": (item.json.start.date != null && item.json.end.date != null)\n  }})\n}\n}\n\n\nreturn events;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -134,7 +134,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "1934fd3b-77c5-4da1-bf29-36bb83a979b8",
+  "versionId": "1fb2d753-1851-453a-91cc-5c7550087290",
   "meta": {
     "instanceId": "9303a4f42b081e045dba0b8758beea9a612f0d29c4bfcc885a093891ebc720d1"
   },
